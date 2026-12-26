@@ -127,6 +127,7 @@ pub(crate) fn lower(rs: &str, c: &str, arm: bool, object: bool) -> Result<Raw> {
                         strided::Strided { sizes: &sizes, n: 0 }.visit_block_mut(&mut f.block);
                     }
                     if let Some(features) = features(&name) {
+                        Bits.visit_block_mut(&mut f.block);
                         // always_inline and target_feature do not go together in Rust.
                         let never = f.attrs.iter().any(|a| {
                             a.path().is_ident("inline") && quote!(#a).to_string().contains("never")
@@ -598,6 +599,17 @@ fn foreign(m: &mut syn::ItemForeignMod, names: &HashMap<String, String>, threade
                     x
                 }));
             }
+            // For Goose code to name in an `extern pure fn`. In a `simd fn` they are the instructions: see `Bits`.
+            ForeignItem::Fn(f)
+                if ["gosling_deposit", "gosling_extract", "gosling_fast_deposit"].iter().any(|n| f.sig.ident == n) =>
+            {
+                let (id, sig) = (&f.sig.ident, &f.sig);
+                let args = sig.inputs.iter().filter_map(|a| match a {
+                    syn::FnArg::Typed(a) => Some(&a.pat),
+                    _ => None,
+                });
+                opaque.push(parse_quote!(#[inline(always)] unsafe #sig { __rt::#id(#(#args),*) as _ }));
+            }
             ForeignItem::Fn(f) if f.sig.ident == "memmove" => {
                 opaque.push(parse_quote!(#[inline(always)] unsafe fn memmove(to: *mut ::core::ffi::c_void, from: *const ::core::ffi::c_void, n: size_t) {
                     ::core::ptr::copy(from as *const u8, to as *mut u8, n as usize)
@@ -700,6 +712,22 @@ fn rounding(name: &str) -> Option<(&'static str, &'static str)> {
         "truncf" => ("trunc", "f32"),
         _ => return None,
     })
+}
+
+/// The bit operations of ours that AVX2 and AVX-512 versions have an instruction for.
+struct Bits;
+impl VisitMut for Bits {
+    fn visit_expr_mut(&mut self, e: &mut Expr) {
+        if let Expr::Path(p) = e {
+            if p.path.is_ident("gosling_deposit") {
+                *e = parse_quote!(::core::arch::x86_64::_pdep_u64);
+            } else if p.path.is_ident("gosling_extract") {
+                *e = parse_quote!(::core::arch::x86_64::_pext_u64);
+            }
+            return;
+        }
+        visit_mut::visit_expr_mut(self, e);
+    }
 }
 
 /// `size_t` is as big as an address.

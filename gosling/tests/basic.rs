@@ -528,3 +528,52 @@ fn numbers_are_read_from_bytes() {
     assert_eq!(mixed(&s, &t), u32::from_le_bytes([s[0], t[1], s[2], t[3]]));
     assert!(std::panic::catch_unwind(|| eight(&s, 57)).is_err());
 }
+
+mod bits_by_mask {
+    gosling::goose! {
+        extern pure fn deposit(x: u64, mask: u64) -> u64 = "gosling_deposit";
+        extern pure fn extract(x: u64, mask: u64) -> u64 = "gosling_extract";
+        extern pure fn fast_deposit() -> bool = "gosling_fast_deposit";
+
+        // Each is in all versions of a simd fn, and in one that has none.
+        simd fn all(xs: const u64[:], masks: const u64[:], out: u64[:]) {
+            for x, i in xs {
+                let there = deposit(x, masks[i]);
+                out[i] = there + extract(there, masks[i]) * 3 + extract(x, masks[i]) * 5;
+            }
+        }
+        export fn versions(xs: const u64[:], masks: const u64[:], out: u64[:]) { all(xs, masks, out); }
+        export fn spread(x: u64, mask: u64) -> u64 { deposit(x, mask) }
+        export fn gather(x: u64, mask: u64) -> u64 { extract(x, mask) }
+        export fn is_fast() -> bool { fast_deposit() }
+    }
+}
+
+#[test]
+fn bits_go_by_mask() {
+    use bits_by_mask::*;
+    assert_eq!(spread(0b1011, 0xf0), 0xb0);
+    assert_eq!(spread(0b1101, 0x8000_0000_0001_0100), 0x8000_0000_0000_0100);
+    assert_eq!(gather(0xabcd, 0x0ff0), 0xbc);
+    let mut r = 0x9e37_79b9_7f4a_7c15u64;
+    let mut next = || {
+        r ^= r << 13;
+        r ^= r >> 7;
+        r ^= r << 17;
+        r
+    };
+    let xs: Vec<u64> = (0..100).map(|_| next()).collect();
+    let mut masks: Vec<u64> = (0..100).map(|_| next() & next()).collect();
+    masks[..3].copy_from_slice(&[0, 1 << 63, !0]);
+    let mut out = [0; 100];
+    versions(&xs, &masks, &mut out);
+    for ((x, m), o) in xs.iter().zip(&masks).zip(out) {
+        let low = if m.count_ones() == 64 { !0 } else { (1 << m.count_ones()) - 1 };
+        assert_eq!((spread(*x, *m) & !m, gather(spread(*x, *m), *m)), (0, x & low));
+        assert_eq!(spread(gather(*x, *m), *m), x & m);
+        assert_eq!(o, spread(*x, *m).wrapping_add((x & low).wrapping_mul(3)).wrapping_add(gather(*x, *m).wrapping_mul(5)));
+    }
+    if cfg!(not(target_arch = "x86_64")) {
+        assert!(!is_fast());
+    }
+}

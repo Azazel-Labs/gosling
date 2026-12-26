@@ -127,6 +127,20 @@ you define in Rust.
   as fast for long loops, and 10 to 15 microseconds slower to start each.
 * Growing one data stack past 2 GB ends the process, as it does in Goose.
 
+## Bits by a mask
+
+Goose has no word for x86's `pdep` and `pext`, which take many fields out of a number, or put them in, at once. gosling has:
+
+```rust
+extern pure fn deposit(x: u64, mask: u64) -> u64 = "gosling_deposit";
+extern pure fn extract(x: u64, mask: u64) -> u64 = "gosling_extract";
+extern pure fn fast_deposit() -> bool = "gosling_fast_deposit";
+```
+
+In the AVX2 and AVX-512 versions of a `simd fn` they are those instructions. Elsewhere they are a loop over the mask's
+bits. `fast_deposit()` says whether a `simd fn` called now gets the instructions, and on a processor where they are fast: AMD's
+before Zen 3 have them, but slow. Where it says no, do without them.
+
 ## Safety
 
 The functions and methods you call are safe Rust. Behind them is generated code, nearly all of it `unsafe`: raw pointers,

@@ -44,6 +44,65 @@ pub fn simd_level() -> i32 {
     }
 }
 
+/// The lowest bits of `x`, put where `mask` has ones, from the lowest up. A step for each of those here; one
+/// instruction in the AVX2 and AVX-512 versions of a `simd fn`.
+#[inline]
+pub fn gosling_deposit(x: u64, mask: u64) -> u64 {
+    let (mut out, mut left, mut bit) = (0, mask, 1u64);
+    while left != 0 {
+        if x & bit != 0 {
+            out |= left & left.wrapping_neg();
+        }
+        left &= left - 1;
+        bit = bit.wrapping_shl(1);
+    }
+    out
+}
+
+/// The bits of `x` where `mask` has ones, next to each other from the lowest up: the reverse of `gosling_deposit`.
+#[inline]
+pub fn gosling_extract(x: u64, mask: u64) -> u64 {
+    let (mut out, mut left, mut bit) = (0, mask, 1u64);
+    while left != 0 {
+        if x & left & left.wrapping_neg() != 0 {
+            out |= bit;
+        }
+        left &= left - 1;
+        bit = bit.wrapping_shl(1);
+    }
+    out
+}
+
+/// Whether a `simd fn` runs in a version where those two are an instruction, and a fast one. AMD's processors before
+/// Zen 3 have the instructions, but take some 18 cycles or many more for each.
+#[inline]
+pub fn gosling_fast_deposit() -> bool {
+    #[cfg(target_arch = "x86_64")]
+    {
+        use std::sync::atomic::{AtomicI32, Ordering::Relaxed};
+        static FAST: AtomicI32 = AtomicI32::new(-1);
+        #[cold]
+        fn detect() -> i32 {
+            #[allow(unused_unsafe)]
+            let slow = !cfg!(miri) && unsafe {
+                let (who, about) = (core::arch::x86_64::__cpuid(0), core::arch::x86_64::__cpuid(1).eax);
+                let family = ((about >> 8) & 15) + ((about >> 20) & 255);
+                // AuthenticAMD and HygonGenuine.
+                (who.ebx == 0x6874_7541 || who.ebx == 0x6f67_7948) && family < 0x19
+            };
+            let fast = (simd_level() > 0 && !slow) as i32;
+            FAST.store(fast, Relaxed);
+            fast
+        }
+        return match FAST.load(Relaxed) {
+            -1 => detect(),
+            f => f,
+        } == 1;
+    }
+    #[cfg(not(target_arch = "x86_64"))]
+    false
+}
+
 /// A Rust type with a Goose twin, and how to go between them.
 ///
 /// # Safety
