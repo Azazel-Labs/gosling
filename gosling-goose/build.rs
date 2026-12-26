@@ -109,6 +109,9 @@ fn compiler() -> Result<PathBuf, String> {
         } else {
             c.args(["-std=c++20", "-w", "-c", s, "-o"]).arg(&object);
             c.args(includes.map(|i| format!("-I{i}")));
+            if target.contains("apple") {
+                c.args(["-include", "shim/jthread.h"]);
+            }
             if target.contains("windows") {
                 // More functions than an object file has room for otherwise.
                 c.arg("-Wa,-mbig-obj");
