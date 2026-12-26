@@ -12,6 +12,9 @@ default = ["goose"]
 goose = ["gosling-macros/goose"]
 # `par for` on rayon's threads, for programs that use rayon as well, instead of threads of its own.
 rayon = ["dep:rayon"]
+# For WebAssembly, where nothing ends a data stack that grows past its 8 MB: what comes after it is overwritten. With
+# this you say that yours never do, whatever they are given. Fixed-size arrays only, and no deep recursion, is enough.
+unguarded-stacks = []
 
 [dependencies]
 gosling-macros = { path = "../gosling-macros" }

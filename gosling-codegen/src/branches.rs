@@ -30,7 +30,7 @@ impl Branches {
         parse_quote!(
             if {
                 let mut __t = __tag;
-                #[cfg(not(miri))]
+                #[cfg(not(any(miri, target_family = "wasm")))]
                 ::core::arch::asm!(#text, inout(reg) __t, options(pure, nomem, nostack, preserves_flags));
                 __t < #at
             } { #a } else { #b }

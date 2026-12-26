@@ -593,7 +593,7 @@ fn foreign(m: &mut syn::ItemForeignMod, names: &HashMap<String, String>, threade
             ForeignItem::Fn(f) if f.sig.ident == "gosling_opaque" => {
                 opaque.push(parse_quote!(#[inline(always)] unsafe fn gosling_opaque(x: uint64_t) -> uint64_t {
                     let mut x = x;
-                    #[cfg(not(miri))]
+                    #[cfg(not(any(miri, target_family = "wasm")))]
                     ::core::arch::asm!("/* {0} */", inout(reg) x, options(pure, nomem, nostack, preserves_flags));
                     x
                 }));
@@ -601,6 +601,22 @@ fn foreign(m: &mut syn::ItemForeignMod, names: &HashMap<String, String>, threade
             ForeignItem::Fn(f) if f.sig.ident == "memmove" => {
                 opaque.push(parse_quote!(#[inline(always)] unsafe fn memmove(to: *mut ::core::ffi::c_void, from: *const ::core::ffi::c_void, n: size_t) {
                     ::core::ptr::copy(from as *const u8, to as *mut u8, n as usize)
+                }));
+            }
+            // The C is for a 64-bit system, and `size_t` there is not what it is on a 32-bit one.
+            ForeignItem::Fn(f)
+                if ["memcpy", "memset", "memcmp", "memchr", "strlen"].iter().any(|n| f.sig.ident == n) =>
+            {
+                let (id, sig) = (&f.sig.ident, &f.sig);
+                let mut real = sig.clone();
+                Sizes.visit_signature_mut(&mut real);
+                let args = sig.inputs.iter().filter_map(|a| match a {
+                    syn::FnArg::Typed(a) => Some(&a.pat),
+                    _ => None,
+                });
+                opaque.push(parse_quote!(#[inline(always)] unsafe #sig {
+                    unsafe extern "C" { #real; }
+                    #id(#(#args as _),*) as _
                 }));
             }
             // One instruction where the function has the feature.
@@ -684,6 +700,17 @@ fn rounding(name: &str) -> Option<(&'static str, &'static str)> {
         "truncf" => ("trunc", "f32"),
         _ => return None,
     })
+}
+
+/// `size_t` is as big as an address.
+struct Sizes;
+impl VisitMut for Sizes {
+    fn visit_path_mut(&mut self, p: &mut syn::Path) {
+        if p.is_ident("size_t") {
+            *p = parse_quote!(usize);
+        }
+        visit_mut::visit_path_mut(self, p);
+    }
 }
 
 /// Function pointer types follow the functions to the Rust ABI.

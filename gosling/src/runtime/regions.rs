@@ -48,7 +48,14 @@ static TABLE: [AtomicPtr<Chunk>; 4096] = [const { AtomicPtr::new(core::ptr::null
 static USED: AtomicUsize = AtomicUsize::new(0);
 static FREE: Mutex<Vec<usize>> = Mutex::new(Vec::new());
 /// Smaller than what programs ask for once the system has refused as much.
-static LIMIT: AtomicUsize = AtomicUsize::new(if cfg!(miri) { 16 << 20 } else { usize::MAX });
+static LIMIT: AtomicUsize = AtomicUsize::new(if cfg!(miri) {
+    16 << 20
+} else if cfg!(any(unix, windows)) {
+    usize::MAX
+} else {
+    // All of it is memory in use, and there are 4 GB of addresses.
+    8 << 20
+});
 
 fn slot(i: usize) -> &'static Slot {
     // Published before USED, and never freed.
@@ -526,6 +533,36 @@ mod os {
             super::super::fail("cannot install data stack fault handler");
         }
     }
+}
+
+/// WebAssembly, which has no memory that cannot be touched, and so nothing to end what outgrows a stack: Goose leaves
+/// out its checks where a guard would do. Only who wrote the program can know that it does not.
+#[cfg(not(any(unix, windows, miri)))]
+mod os {
+    use std::alloc::{alloc_zeroed, dealloc, Layout};
+    fn layout(size: usize) -> Layout {
+        Layout::from_size_align(size, page()).unwrap()
+    }
+    pub fn page() -> usize {
+        4096
+    }
+    pub unsafe fn reserve(_: usize, size: usize) -> Option<usize> {
+        if !cfg!(feature = "unguarded-stacks") {
+            super::super::fail(
+                "nothing guards the end of a data stack on this platform: see the feature unguarded-stacks of gosling",
+            );
+        }
+        let p = unsafe { alloc_zeroed(layout(size)) };
+        (!p.is_null()).then_some(p as usize)
+    }
+    pub unsafe fn release(base: usize, size: usize) {
+        unsafe { dealloc(base as *mut u8, layout(size)) }
+    }
+    pub unsafe fn discard(start: usize, len: usize) -> bool {
+        unsafe { (start as *mut u8).write_bytes(0, len) };
+        true
+    }
+    pub fn handle_faults() {}
 }
 
 /// Goose's compiler counts on 64 MB for the main thread. Elsewhere that is the linker's business.

@@ -1,6 +1,8 @@
 //! `find_any` and `find_pair` of Goose's std: the first byte that is in a set, or the first two at a
 //! distance that are in two. Blocks of 16 bytes at a time, or 32 where the CPU has AVX2.
 
+#![cfg_attr(not(any(target_arch = "x86_64", target_arch = "aarch64")), allow(dead_code, unused_macros))]
+
 use core::ffi::c_void;
 
 /// std's ByteSet. A block is compared with 1 to 3 `bytes` (kinds 1 to 3), or is in the range from

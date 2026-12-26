@@ -144,7 +144,7 @@ Nobody but its authors has reviewed gosling. Do not put it in front of the inter
 ## Not supported
 
 * `extern "lib" { }` blocks. Goose graphics, audio, physics and UI packages.
-* 32-bit systems.
+* 32-bit systems, but for WebAssembly: see "Platforms".
 
 ## Platforms
 
@@ -155,10 +155,16 @@ Nobody but its authors has reviewed gosling. Do not put it in front of the inter
 | Windows, x86-64, `-gnu` | the same in Wine, with the real Windows `cargo` and `rustc` and Goose's compiler built there |
 | Windows, `-msvc` | the tests, on GitHub's machines |
 | macOS, ARM64 and x86-64 | the tests, on GitHub's machines |
+| WebAssembly (`wasm32-unknown-unknown`) | one program, [goosedown](https://github.com/Azazel-Labs/goosedown), in Node |
 
 [`.github/workflows/test.yml`](https://github.com/Azazel-Labs/gosling/actions/workflows/test.yml) runs the tests on real
 Linux, Windows (`-msvc`) and Mac machines. All speeds below are from x86-64 Linux,
 but for the section on ARM.
+
+WebAssembly has no memory that cannot be touched, so nothing there ends a data stack that outgrows its 8 MB: it would
+write over what comes after. Programs therefore refuse to start there unless you say, with gosling's feature
+`unguarded-stacks`, that yours never grows that far, whatever it is given. Arrays of a fixed size and no deep recursion
+are enough for that.
 
 Programs recurse on the stack of the Rust thread that calls them. On Windows that is 1 MB for the main
 thread, against 8 MB elsewhere, so give deep recursion a thread with a bigger `stack_size`.
