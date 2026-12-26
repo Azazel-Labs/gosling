@@ -153,8 +153,8 @@ Nobody but its authors has reviewed gosling. Do not put it in front of the inter
 | Linux, x86-64 | everything, on a real machine |
 | Linux, ARM64 | the tests and Goose's 963 programs, in an emulator (QEMU) |
 | Windows, x86-64, `-gnu` | the same in Wine, with the real Windows `cargo` and `rustc` and Goose's compiler built there |
-| Windows, `-msvc` | **not run.** The Rust type-checks. Goose supports this compiler and tests with it |
-| macOS, ARM64 and x86-64 | **not run.** Everything compiles and links |
+| Windows, `-msvc` | the tests, on GitHub's machines |
+| macOS, ARM64 and x86-64 | the tests, on GitHub's machines |
 
 [`.github/workflows/test.yml`](https://github.com/Azazel-Labs/gosling/actions/workflows/test.yml) runs the tests on real
 Linux, Windows (`-msvc`) and Mac machines. All speeds below are from x86-64 Linux,
