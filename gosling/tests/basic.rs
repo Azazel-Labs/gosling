@@ -118,8 +118,12 @@ fn many_short_threads_give_their_memory_back() {
     for _ in 0..3000 {
         std::thread::spawn(|| assert_eq!(prefixes("abc"), 6)).join().unwrap();
     }
-    let maps = std::fs::read_to_string("/proc/self/maps").unwrap().lines().count();
-    assert!(maps < 2000, "{maps} mappings left");
+    // Elsewhere there is no such list, and running out of address space would have to do.
+    #[cfg(target_os = "linux")]
+    {
+        let maps = std::fs::read_to_string("/proc/self/maps").unwrap().lines().count();
+        assert!(maps < 2000, "{maps} mappings left");
+    }
 }
 
 mod second {

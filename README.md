@@ -43,7 +43,7 @@ may import its neighbours, and `goose_file!(pub struct Book = "src/orders.goose"
 ## Setup
 
     [dependencies]
-    gosling = { path = "../gosling/gosling" }
+    gosling = { git = "https://github.com/Azazel-Labs/gosling" }
 
 That is all, on Linux, macOS and Windows, given the C++ compiler that Rust or its crates mostly want anyway:
 
@@ -156,8 +156,8 @@ Nobody but its authors has reviewed gosling. Do not put it in front of the inter
 | Windows, `-msvc` | **not run.** The Rust type-checks. Goose supports this compiler and tests with it |
 | macOS, ARM64 and x86-64 | **not run.** Everything compiles and links |
 
-`.github/workflows/test.yml` runs the tests on real Linux, Windows (`-msvc`) and Mac machines once this is
-on GitHub. All speeds below are from x86-64 Linux,
+[`.github/workflows/test.yml`](https://github.com/Azazel-Labs/gosling/actions/workflows/test.yml) runs the tests on real
+Linux, Windows (`-msvc`) and Mac machines. All speeds below are from x86-64 Linux,
 but for the section on ARM.
 
 Programs recurse on the stack of the Rust thread that calls them. On Windows that is 1 MB for the main

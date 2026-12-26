@@ -1,4 +1,4 @@
-# The tests on real Linux, Windows (Microsoft's compiler) and Mac machines, when this is on GitHub.
+# The tests on real Linux, Windows (Microsoft's compiler) and Mac machines.
 name: test
 on: [push, pull_request, workflow_dispatch]
 permissions:
