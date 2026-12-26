@@ -1,0 +1,10 @@
+# Goose's `simd for` kernels as ordinary safe Rust, for compare.py.
+[package]
+name = "compare"
+version = "0.0.0"
+edition = "2021"
+
+[profile.release]
+codegen-units = 1
+
+[workspace]

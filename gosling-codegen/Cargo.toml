@@ -1,0 +1,21 @@
+[package]
+name = "gosling-codegen"
+version = "0.9.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Goose -> C -> Rust pipeline behind the gosling macros"
+
+[features]
+default = ["goose"]
+goose = ["gosling-goose/build"]
+
+[dependencies]
+gosling-goose = { path = "../gosling-goose" }
+syn = { version = "2", features = ["full", "visit", "visit-mut", "extra-traits"] }
+quote = "1"
+proc-macro2 = "1"
+prettyplease = "0.2"
+serde_json = "1"
+
+[[example]]
+name = "corpus"

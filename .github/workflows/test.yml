@@ -1,0 +1,32 @@
+# The tests on real Linux, Windows (Microsoft's compiler) and Mac machines, when this is on GitHub.
+name: test
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, ubuntu-24.04-arm, windows-latest, macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup update stable --no-self-update && rustup default stable
+      - run: cargo test --release
+      - run: cargo test --release -p gosling --features rayon
+      - run: cargo run --release -p gosling --example orders
+        # Two cores or three are too few for `par for` to use more than one by itself.
+      - run: cargo test --release -p gosling
+        env:
+          GOOSE_THREADS: 4
+  miri:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install nightly --component miri,rust-src
+      - run: cargo +nightly miri test -p gosling --lib --test objects -- --skip many_give
+        env:
+          MIRIFLAGS: -Zmiri-permissive-provenance -Zmiri-tree-borrows -Zmiri-disable-isolation

@@ -1,0 +1,13 @@
+[package]
+name = "gosling-goose"
+version = "0.9.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "Goose's own compiler, built once per machine for the gosling macros"
+
+[features]
+# Off, there is no compiler, only an error from whoever needs one.
+build = []
+
+[build-dependencies]
+cc = "1"

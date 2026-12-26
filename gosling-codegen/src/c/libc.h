@@ -1,0 +1,125 @@
+#ifndef GOSLING_LIBC
+#define GOSLING_LIBC
+#include <stddef.h>
+void *memcpy(void *__dest, const void *__src, size_t __n);
+void *memmove(void *__dest, const void *__src, size_t __n);
+void *memset(void *__s, int __c, size_t __n);
+int memcmp(const void *__s1, const void *__s2, size_t __n);
+void *memchr(const void *__s, int __c, size_t __n);
+size_t strlen(const char *__s);
+int strcmp(const char *__s1, const char *__s2);
+void *malloc(size_t __size);
+void *calloc(size_t __nmemb, size_t __size);
+void *realloc(void *__ptr, size_t __size);
+void free(void *__ptr);
+void *aligned_alloc(size_t __alignment, size_t __size);
+_Noreturn void abort(void);
+_Noreturn void _Exit(int __status);
+double acos(double __x);
+double asin(double __x);
+double atan(double __x);
+double cos(double __x);
+double sin(double __x);
+double tan(double __x);
+double acosh(double __x);
+double asinh(double __x);
+double atanh(double __x);
+double cosh(double __x);
+double sinh(double __x);
+double tanh(double __x);
+double exp(double __x);
+double exp2(double __x);
+double expm1(double __x);
+double log(double __x);
+double log2(double __x);
+double log10(double __x);
+double log1p(double __x);
+double logb(double __x);
+double sqrt(double __x);
+double cbrt(double __x);
+double erf(double __x);
+double erfc(double __x);
+double tgamma(double __x);
+double lgamma(double __x);
+double ceil(double __x);
+double floor(double __x);
+double trunc(double __x);
+double round(double __x);
+double rint(double __x);
+double nearbyint(double __x);
+double fabs(double __x);
+double atan2(double __x, double __y);
+double pow(double __x, double __y);
+double hypot(double __x, double __y);
+double fmod(double __x, double __y);
+double remainder(double __x, double __y);
+double copysign(double __x, double __y);
+double nextafter(double __x, double __y);
+double fdim(double __x, double __y);
+double fmin(double __x, double __y);
+double fmax(double __x, double __y);
+double fma(double __x, double __y, double __z);
+double ldexp(double __x, int __e);
+double scalbn(double __x, int __e);
+double frexp(double __x, int *__e);
+double modf(double __x, double *__i);
+int ilogb(double __x);
+double remquo(double __x, double __y, int *__q);
+float acosf(float __x);
+float asinf(float __x);
+float atanf(float __x);
+float cosf(float __x);
+float sinf(float __x);
+float tanf(float __x);
+float acoshf(float __x);
+float asinhf(float __x);
+float atanhf(float __x);
+float coshf(float __x);
+float sinhf(float __x);
+float tanhf(float __x);
+float expf(float __x);
+float exp2f(float __x);
+float expm1f(float __x);
+float logf(float __x);
+float log2f(float __x);
+float log10f(float __x);
+float log1pf(float __x);
+float logbf(float __x);
+float sqrtf(float __x);
+float cbrtf(float __x);
+float erff(float __x);
+float erfcf(float __x);
+float tgammaf(float __x);
+float lgammaf(float __x);
+float ceilf(float __x);
+float floorf(float __x);
+float truncf(float __x);
+float roundf(float __x);
+float rintf(float __x);
+float nearbyintf(float __x);
+float fabsf(float __x);
+float atan2f(float __x, float __y);
+float powf(float __x, float __y);
+float hypotf(float __x, float __y);
+float fmodf(float __x, float __y);
+float remainderf(float __x, float __y);
+float copysignf(float __x, float __y);
+float nextafterf(float __x, float __y);
+float fdimf(float __x, float __y);
+float fminf(float __x, float __y);
+float fmaxf(float __x, float __y);
+float fmaf(float __x, float __y, float __z);
+float ldexpf(float __x, int __e);
+float scalbnf(float __x, int __e);
+float frexpf(float __x, int *__e);
+float modff(float __x, float *__i);
+int ilogbf(float __x);
+float remquof(float __x, float __y, int *__q);
+#define INFINITY (__builtin_inff())
+#define NAN (__builtin_nanf(""))
+#define HUGE_VAL ((double)INFINITY)
+#define isnan(x) __builtin_isnan(x)
+#define isinf(x) __builtin_isinf(x)
+#define isfinite(x) __builtin_isfinite(x)
+#define signbit(x) __builtin_signbit(x)
+#endif
