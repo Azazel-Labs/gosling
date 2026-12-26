@@ -82,8 +82,9 @@ mod par {
     }
 }
 
+/// How many threads this process has, where the system lists them as files. Elsewhere none are ever counted.
 fn os_threads() -> usize {
-    std::fs::read_dir("/proc/self/task").unwrap().count()
+    std::fs::read_dir("/proc/self/task").map_or(0, |d| d.count())
 }
 
 // One test, because it counts the process's threads.
