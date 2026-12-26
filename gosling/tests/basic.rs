@@ -480,3 +480,51 @@ fn exports_may_be_called_anything() {
     assert_eq!((names::rd(), names::wr(1), names::out("goose")), (7, vec![8, 8, 8], b"goose".to_vec()));
     assert_eq!((names::entry(1), names::globals(1), names::layout(1), names::job(1)), (2, 3, 4, 5));
 }
+
+mod numbers_in_bytes {
+    gosling::goose! {
+        // One read each, of eight, four and two bytes, and two where only parts of the number are used.
+        export fn eight(s: const u8[:], at: i64) -> u64 { word(s, at) }
+        inline fn word(s: const u8[:], at: i64) -> u64 {
+            let b = s[at..at + 8];
+            b[0] | b[1] as u64 << 8 | b[2] as u64 << 16 | b[3] as u64 << 24 | b[4] as u64 << 32 | b[5] as u64 << 40 | b[6] as u64 << 48 | b[7] as u64 << 56
+        }
+        export fn four(s: const u8[:], at: i64) -> u32 {
+            let b = s[at..at + 8];
+            b[3] | b[4] as u32 << 8 | b[5] as u32 << 16 | b[6] as u32 << 24
+        }
+        export fn two(s: const u8[:], at: i64) -> u16 { let b = s[at..at + 8]; b[1] | b[2] as u16 << 8 }
+        export fn parts(s: const u8[:], at: i64) -> u64[2] { let w = word(s, at); [w & 0xffffffff, w << 8] }
+
+        // And these are not such reads: a byte left out, one twice, the other way around, too few, and of two slices.
+        export fn gap(s: const u8[:], at: i64) -> u32 { let b = s[at..at + 8]; b[0] | b[1] as u32 << 8 | b[2] as u32 << 16 | b[4] as u32 << 24 }
+        export fn twice(s: const u8[:], at: i64) -> u32 { let b = s[at..at + 8]; b[0] | b[1] as u32 << 8 | b[1] as u32 << 16 | b[3] as u32 << 24 }
+        export fn big(s: const u8[:], at: i64) -> u32 { let b = s[at..at + 8]; b[3] | b[2] as u32 << 8 | b[1] as u32 << 16 | b[0] as u32 << 24 }
+        export fn three(s: const u8[:], at: i64) -> u32 { let b = s[at..at + 8]; b[0] | b[1] as u32 << 8 | b[2] as u32 << 16 }
+        export fn mixed(s: const u8[:], t: const u8[:]) -> u32 {
+            let a = s[..4];
+            let b = t[..4];
+            a[0] | b[1] as u32 << 8 | a[2] as u32 << 16 | b[3] as u32 << 24
+        }
+    }
+}
+
+#[test]
+fn numbers_are_read_from_bytes() {
+    use numbers_in_bytes::*;
+    // Large bytes, so that a sign or a carry in the wrong place shows.
+    let s: Vec<u8> = (0..64u32).map(|i| (i * 37 + 129) as u8).collect();
+    for at in 0..=56 {
+        let b: [u8; 8] = s[at..at + 8].try_into().unwrap();
+        let w = u64::from_le_bytes(b);
+        let u = |i: [usize; 4]| u32::from_le_bytes(i.map(|k| b[k]));
+        let i = at as i64;
+        assert_eq!((eight(&s, i), four(&s, i), two(&s, i)), (w, u([3, 4, 5, 6]), u16::from_le_bytes([b[1], b[2]])));
+        assert_eq!(parts(&s, i), [w & 0xffff_ffff, w << 8]);
+        assert_eq!((gap(&s, i), twice(&s, i), big(&s, i)), (u([0, 1, 2, 4]), u([0, 1, 1, 3]), u([3, 2, 1, 0])));
+        assert_eq!(three(&s, i), u([0, 1, 2, 3]) & 0xff_ffff);
+    }
+    let t: Vec<u8> = s.iter().map(|x| !x).collect();
+    assert_eq!(mixed(&s, &t), u32::from_le_bytes([s[0], t[1], s[2], t[3]]));
+    assert!(std::panic::catch_unwind(|| eight(&s, 57)).is_err());
+}

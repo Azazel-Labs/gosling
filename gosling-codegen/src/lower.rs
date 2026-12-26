@@ -10,6 +10,7 @@
 //!   core::arch's.
 //! * Globals that are only ever one constant become that constant.
 //! * `%` by a constant is one step, not three, and a product of small matrices goes by rows.
+//! * A number read a byte at a time is one read.
 //! * Variable-length integers and small copies do not branch on their length.
 //! * C's `static inline` hints, which `c` drops, are put back.
 
@@ -158,6 +159,7 @@ pub(crate) fn lower(rs: &str, c: &str, arm: bool, object: bool) -> Result<Raw> {
             hoist_globals(f);
         }
         State { queues: &queues }.visit_item_mut(&mut item);
+        crate::reads::Reads::default().visit_item_mut(&mut item);
         crate::branches::Branches::default().visit_item_mut(&mut item);
         items.push(item);
     }

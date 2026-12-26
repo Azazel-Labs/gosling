@@ -14,6 +14,7 @@ mod helpers;
 mod lanes;
 mod lower;
 mod matrix;
+mod reads;
 mod recursion;
 mod remainder;
 mod runtime;
@@ -162,8 +163,9 @@ impl Goose<'_> {
     }
 }
 
-const PIPELINE: [&str; 22] = [
+const PIPELINE: [&str; 23] = [
     include_str!("matrix.rs"),
+    include_str!("reads.rs"),
     include_str!("remainder.rs"),
     include_str!("helpers.rs"),
     include_str!("constants.rs"),
